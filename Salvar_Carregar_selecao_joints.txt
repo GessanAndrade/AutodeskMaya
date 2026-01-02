@@ -1,0 +1,55 @@
+import json
+import maya.cmds as cmds
+
+# Função para salvar joints selecionados em um arquivo JSON
+def salvar_joints_selecionados(nome_arquivo):
+    joints_selecionados = cmds.ls(selection=True, type="joint")
+    with open(nome_arquivo, 'w') as f:
+        json.dump(joints_selecionados, f)
+    cmds.confirmDialog(title='Sucesso', message='Joints selecionados salvos com sucesso em ' + nome_arquivo, button=['OK'])
+
+# Função para carregar joints salvos em um arquivo JSON
+def carregar_joints_salvos(nome_arquivo):
+    try:
+        with open(nome_arquivo, 'r') as f:
+            dados_json = json.load(f)
+        return dados_json
+    except FileNotFoundError:
+        cmds.confirmDialog(title='Erro', message='Arquivo ' + nome_arquivo + ' não encontrado.', button=['OK'])
+        return None
+
+# Função para criar janela com botões
+def criar_janela():
+    janela = "Seleção de Joints"
+    if cmds.window(janela, exists=True):
+        cmds.deleteUI(janela)
+    cmds.window(janela)
+    cmds.columnLayout(adjustableColumn=True)
+    cmds.button(label="Salvar Joints Selecionados", command=lambda _: salvar_joints_selecionados("joint_selecionados.json"))
+    cmds.button(label="Carregar Joints Salvos", command=lambda _: exibir_lista_joints_salvos())
+    cmds.showWindow(janela)
+
+# Função para exibir lista de joints salvos e permitir escolher um
+def exibir_lista_joints_salvos():
+    dados_json = carregar_joints_salvos("joint_selecionados.json")
+    if dados_json:
+        janela = "Lista de Joints Salvos"
+        if cmds.window(janela, exists=True):
+            cmds.deleteUI(janela)
+        cmds.window(janela)
+        cmds.columnLayout(adjustableColumn=True)
+        for index, dados in enumerate(dados_json):
+            cmds.button(label=dados, command=lambda x, dados=dados: selecionar_joints_salvos(dados))
+        cmds.showWindow(janela)
+
+# Função para selecionar joints salvos escolhidos
+def selecionar_joints_salvos(dados):
+    try:
+        cmds.select(clear=True)
+        cmds.select(dados)
+        cmds.confirmDialog(title='Sucesso', message='Joints selecionados: ' + dados, button=['OK'])
+    except ValueError:
+        cmds.confirmDialog(title='Erro', message='Não foi possível selecionar os joints. Verifique se o arquivo contém somente joints válidos.', button=['OK'])
+
+# Crie a janela com os botões
+criar_janela()

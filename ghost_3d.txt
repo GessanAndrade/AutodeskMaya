@@ -1,0 +1,66 @@
+import maya.cmds as cmds
+from PySide2 import QtWidgets, QtCore
+
+class GhostCreator(QtWidgets.QWidget):
+    def __init__(self):
+        super(GhostCreator, self).__init__()
+
+        self.create_ui()
+
+    def create_ui(self):
+        # Cria um botão para criar o ghost
+        self.create_ghost_button = QtWidgets.QPushButton("Criar Ghost")
+        self.create_ghost_button.clicked.connect(self.create_ghost)
+
+        # Cria um botão para deletar o ghost anterior
+        self.delete_last_ghost_button = QtWidgets.QPushButton("Deletar último Ghost")
+        self.delete_last_ghost_button.clicked.connect(self.delete_last_ghost)
+
+        # Cria um botão para deletar todos os ghosts
+        self.delete_all_ghosts_button = QtWidgets.QPushButton("Deletar todos os Ghosts")
+        self.delete_all_ghosts_button.clicked.connect(self.delete_all_ghosts)
+
+        # Cria um layout vertical para adicionar os botões
+        layout = QtWidgets.QVBoxLayout()
+        layout.addWidget(self.create_ghost_button)
+        layout.addWidget(self.delete_last_ghost_button)
+        layout.addWidget(self.delete_all_ghosts_button)
+
+        # Define o layout para a janela
+        self.setLayout(layout)
+
+    def create_ghost(self):
+        # Obtém a mesh selecionada
+        selected = cmds.ls(selection=True)
+        if not selected:
+            return
+
+        # Cria uma malha fantasma com uma cor azul
+        ghost = cmds.duplicate(selected, name="ghost")[0]
+        cmds.setAttr(ghost + ".overrideEnabled", True)
+        cmds.setAttr(ghost + ".overrideColor", 6)
+        cmds.setAttr(ghost + ".overrideRGBColors", True)
+        cmds.sets(ghost, edit=True, forceElement="initialShadingGroup")
+
+    def delete_last_ghost(self):
+        # Obtém o último ghost criado
+        ghosts = cmds.ls("ghost*")
+        if not ghosts:
+            return
+
+        last_ghost = ghosts[-1]
+
+        # Deleta o último ghost criado
+        cmds.delete(last_ghost)
+
+    def delete_all_ghosts(self):
+        # Deleta todos os ghosts criados
+        ghosts = cmds.ls("ghost*")
+        if not ghosts:
+            return
+
+        cmds.delete(ghosts)
+
+# Cria a janela principal
+main_window = GhostCreator()
+main_window.show()

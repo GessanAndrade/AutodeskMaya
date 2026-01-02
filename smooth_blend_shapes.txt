@@ -1,0 +1,74 @@
+import maya.cmds as cmds
+import maya.OpenMaya as OpenMaya
+
+# Define a função para verificar se o vértice está atravessando a malha
+def is_vertex_intersecting_mesh(mesh, vertex):
+    sel_list = OpenMaya.MSelectionList()
+    sel_list.add(mesh)
+    dag_path = OpenMaya.MDagPath()
+    sel_list.getDagPath(0, dag_path)
+
+    # Cria um objeto MFnMesh para obter as informações da malha
+    fn_mesh = OpenMaya.MFnMesh(dag_path)
+
+    # Obtem a posição do vértice em questão
+    point = fn_mesh.getPoint(vertex, OpenMaya.MSpace.kWorld)
+
+    # Verifica se o vértice está dentro da malha
+    tolerance = 0.001
+    is_inside = fn_mesh.isPointInside(point, tolerance)
+
+    return not is_inside
+
+# Define a função para criar blend shapes para corrigir o problema
+def create_blend_shapes(mesh, vertex_list):
+    # Seleciona o mesh em questão
+    cmds.select(mesh)
+
+    # Cria um novo blend shape
+    blend_shape = cmds.blendShape(foc=True)[0]
+
+    # Cria uma nova malha deformada para cada vértice da lista
+    for vertex in vertex_list:
+        # Seleciona o vértice em questão
+        cmds.select(mesh + ".vtx[" + str(vertex) + "]")
+
+        # Move o vértice para a superfície da malha
+        cmds.move(0, 0.001, 0, r=True)
+
+        # Cria uma nova malha deformada para o vértice em questão
+        deform_mesh = cmds.duplicate(mesh, rr=True)[0]
+
+        # Renomeia a malha deformada
+        deform_name = mesh + "_" + str(vertex)
+        cmds.rename(deform_mesh, deform_name)
+
+        # Adiciona a malha deformada ao blend shape
+        cmds.blendShape(blend_shape, edit=True, t=(mesh, len(vertex_list), deform_name, 1.0))
+
+    # Define o valor padrão para o blend shape
+    cmds.setAttr(blend_shape + "." + mesh, 1.0)
+
+# Define a função principal para executar o script
+def main():
+    # Seleciona a malha em questão
+    mesh = cmds.ls(selection=True)[0]
+
+    # Cria uma lista de vértices que podem estar atravessando a malha
+    vertex_list = cmds.filterExpand(mesh + ".vtx[*]", sm=31)
+
+    # Verifica quais vértices estão atravessando a malha
+    intersecting_vertices = []
+    for vertex in vertex_list:
+        if is_vertex_intersecting_mesh(mesh, vertex):
+            intersecting_vertices.append(vertex)
+
+    # Se houver vértices atravessando a malha, cria blend shapes para corrigir o problema
+    if len(intersecting_vertices) > 0:
+        create_blend_shapes(mesh, intersecting_vertices)
+
+    # Informa ao usuário que o script foi concluído
+    cmds.confirmDialog(title="Script Concluído", message="O script foi concluído com sucesso!", button=["OK"])
+
+# Executa a função principal
+main()

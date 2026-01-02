@@ -1,0 +1,51 @@
+import maya.cmds as cmds
+
+# Função para selecionar todos os joints de uma hierarquia a partir de um joint
+def selecionar_joints_hierarquia(joint):
+    # Verifica se o objeto passado é um joint
+    if cmds.nodeType(joint) != "joint":
+        cmds.warning("O objeto passado não é um joint.")
+        return
+    # Seleciona a hierarquia do joint
+    hierarquia = cmds.listRelatives(joint, allDescendents=True, type="joint")
+    hierarquia.append(joint)
+    cmds.select(hierarquia, replace=True)
+
+# Função para espelhar a pose dos joints selecionados
+def espelhar_pose_joints():
+    try:
+        # Verifica se há joints selecionados
+        joints_selecionados = cmds.ls(selection=True, type="joint")
+        if not joints_selecionados:
+            cmds.warning("Não há joints selecionados.")
+            return
+
+        # Cria um grupo temporário para armazenar os joints espelhados
+        grupo_temp = cmds.group(empty=True, name="grupo_temp")
+
+        # Espelha a pose dos joints selecionados
+        for joint in joints_selecionados:
+            joint_posicao = cmds.xform(joint, query=True, translation=True, worldSpace=True)
+            joint_rotacao = cmds.xform(joint, query=True, rotation=True, worldSpace=True)
+            joint_escala = cmds.xform(joint, query=True, scale=True, worldSpace=True)
+            joint_espelhado = cmds.mirrorJoint(joint, mirrorYZ=True, mirrorBehavior=True, searchReplace=("Left", "Right"))
+            cmds.xform(joint_espelhado, translation=joint_posicao, worldSpace=True)
+            cmds.xform(joint_espelhado, rotation=joint_rotacao, worldSpace=True)
+            cmds.xform(joint_espelhado, scale=joint_escala, worldSpace=True)
+            cmds.parent(joint_espelhado, grupo_temp)
+
+        # Seleciona os joints espelhados
+        selecionar_joints_hierarquia(grupo_temp)
+
+    except Exception as e:
+        cmds.warning("Erro ao espelhar a pose dos joints: {}".format(str(e)))
+
+# Cria a janela com os botões
+janela = "Espelhar Pose"
+if cmds.window(janela, exists=True):
+    cmds.deleteUI(janela)
+cmds.window(janela)
+cmds.columnLayout(adjustableColumn=True)
+cmds.button(label="Selecionar Joints", command=lambda _: selecionar_joints_hierarquia(cmds.ls(selection=True)[0]))
+cmds.button(label="Espelhar Pose", command=lambda _: espelhar_pose_joints())
+cmds.showWindow(janela)

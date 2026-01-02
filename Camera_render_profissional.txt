@@ -1,0 +1,25 @@
+import maya.cmds as cmds
+
+# Cria uma nova câmera e a posiciona no centro da cena
+camera = cmds.camera()
+cmds.move(0, 0, 10, camera)
+
+# Configura as configurações da câmera para uma renderização de cinema
+cmds.setAttr(camera[0] + ".nearClipPlane", 0.1)
+cmds.setAttr(camera[0] + ".farClipPlane", 1000)
+cmds.setAttr(camera[0] + ".focalLength", 50)
+cmds.setAttr(camera[0] + ".displayFilmGate", 1)
+cmds.setAttr(camera[0] + ".filmFit", 1)
+
+# Configura as configurações de renderização para uma imagem de qualidade profissional
+cmds.setAttr("defaultRenderGlobals.imageFormat", 8)
+cmds.setAttr("defaultRenderGlobals.imageCompression", 0)
+cmds.setAttr("defaultResolution.width", 1920)
+cmds.setAttr("defaultResolution.height", 1080)
+cmds.setAttr("defaultResolution.deviceAspectRatio", 1.777777)
+cmds.setAttr("defaultRenderGlobals.animation", 0)
+cmds.setAttr("defaultRenderGlobals.enableDefaultLight", 0)
+
+# Define o nome do arquivo de saída e renderiza a cena
+cmds.setAttr("defaultRenderGlobals.imageFilePrefix", "cena_01", type="string")
+cmds.render()

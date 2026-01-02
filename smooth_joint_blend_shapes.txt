@@ -1,0 +1,42 @@
+import maya.cmds as cmds
+import maya.OpenMaya as OpenMaya
+
+def is_vertex_intersecting_mesh(mesh, vertex):
+    # Seleciona a malha em questão
+    cmds.select(mesh)
+
+    # Obtém a posição do vértice em questão
+    cmds.select(mesh + '.vtx[' + str(vertex) + ']')
+    pos = cmds.pointPosition()
+
+    # Verifica se o vértice está dentro da malha
+    tolerance = 0.001
+    is_inside = cmds.polyEvaluate(mesh, vertex=True, inRange=(pos[0], pos[1], pos[2]))
+
+    return not is_inside
+
+def create_blend_shape(mesh):
+    # Cria o blend shape
+    blend_shape = cmds.blendShape(mesh, name='auto_fix_blendShape')[0]
+
+    # Cria a deformação para cada vértice
+    for vertex in range(cmds.polyEvaluate(mesh, vertex=True)):
+        cmds.setKeyframe(blend_shape + '.' + mesh + '.vtx[' + str(vertex) + ']', time=1, value=0)
+        if is_vertex_intersecting_mesh(mesh, vertex):
+            cmds.setKeyframe(blend_shape + '.' + mesh + '.vtx[' + str(vertex) + ']', time=2, value=cmds.pointPosition(mesh + '.vtx[' + str(vertex) + ']'))
+
+    # Define a ordem dos targets
+    cmds.reorder(blend_shape, mesh, frontOfChain=True)
+
+def main():
+    # Seleciona a malha em questão
+    mesh = cmds.ls(selection=True)[0]
+
+    # Cria o blend shape para corrigir a malha
+    create_blend_shape(mesh)
+
+    # Informa ao usuário que o script foi concluído
+    cmds.confirmDialog(title="Script Concluído", message="O blend shape foi criado com sucesso!", button=["OK"])
+
+# Executa a função principal
+main()

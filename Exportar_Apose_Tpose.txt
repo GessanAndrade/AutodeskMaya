@@ -1,0 +1,44 @@
+import maya.cmds as cmds
+
+def export_mesh_A_pose(*args):
+    try:
+        # Seleciona a malha
+        mesh = cmds.ls(selection=True)[0]
+
+        # Coloca a malha e seus joints em A-pose
+        cmds.select(mesh)
+        cmds.joint(edit=True, orientJoint=True, zeroScaleOrient=True)
+        cmds.makeIdentity(apply=True, t=1, r=1, s=1, n=0)
+
+        # Exporta a malha e seus joints em A-pose
+        cmds.file("caminho/para/arquivo/mesh_A_pose.fbx", force=True, options="v=0;", type="FBX export", pr=True, ea=True, s=True)
+    except IndexError:
+        cmds.warning("Selecione uma malha antes de clicar no botão de exportação.")
+
+def export_mesh_T_pose(*args):
+    try:
+        # Seleciona a malha
+        mesh = cmds.ls(selection=True)[0]
+
+        # Coloca a malha e seus joints em T-pose
+        cmds.select(mesh)
+        cmds.rotate(0, 90, 0, relative=True)
+        cmds.makeIdentity(apply=True, t=1, r=1, s=1, n=0)
+
+        # Exporta a malha e seus joints em T-pose
+        cmds.file("caminho/para/arquivo/mesh_T_pose.fbx", force=True, options="v=0;", type="FBX export", pr=True, ea=True, s=True)
+    except IndexError:
+        cmds.warning("Selecione uma malha antes de clicar no botão de exportação.")
+
+# Cria a janela com os botões
+try:
+    if cmds.window("Export Mesh and Joints", exists=True):
+        cmds.deleteUI("Export Mesh and Joints")
+except:
+    pass
+
+window = cmds.window(title="Export Mesh and Joints")
+cmds.columnLayout()
+cmds.button(label="Export A-Pose", command=export_mesh_A_pose)
+cmds.button(label="Export T-Pose", command=export_mesh_T_pose)
+cmds.showWindow(window)

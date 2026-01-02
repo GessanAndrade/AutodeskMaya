@@ -1,0 +1,64 @@
+import maya.cmds as cmds
+import maya.OpenMaya as OpenMaya
+
+# Define a função para verificar se o vértice está atravessando a malha
+def is_vertex_intersecting_mesh(mesh, vertex):
+    sel_list = OpenMaya.MSelectionList()
+    sel_list.add(mesh)
+    dag_path = OpenMaya.MDagPath()
+    sel_list.getDagPath(0, dag_path)
+
+    # Cria um objeto MFnMesh para obter as informações da malha
+    fn_mesh = OpenMaya.MFnMesh(dag_path)
+
+    # Obtem a posição do vértice em questão
+    point = fn_mesh.getPoint(vertex, OpenMaya.MSpace.kWorld)
+
+    # Verifica se o vértice está dentro da malha
+    tolerance = 0.001
+    is_inside = fn_mesh.isPointInside(point, tolerance)
+
+    return not is_inside
+
+# Define a função para modificar o valor do smooth skins
+def modify_smooth_skin(mesh, vertex):
+    # Seleciona o vértice em questão
+    cmds.select(mesh + ".vtx[" + str(vertex) + "]")
+
+    # Abre o editor de componentes
+    cmds.artAttrSkinPaintCtx("artAttrSkinContext", e=True, sao="componentEditor")
+
+    # Define a distância do vértice para a malha como 0.001
+    cmds.artAttrCtx("artAttrSkinContext", e=True, value=0.001)
+
+    # Aplica a alteração no valor do smooth skin
+    cmds.artAttrSkinPaintCtx("artAttrSkinContext", e=True, si=True)
+
+# Define a função principal para executar o script
+def main():
+    # Seleciona a malha em questão
+    mesh = cmds.ls(selection=True)[0]
+
+    # Cria uma lista de vértices que podem estar atravessando a malha
+    vertex_list = cmds.filterExpand(mesh + ".vtx[*]", sm=31)
+
+    # Repete o processo até que não existam vértices atravessando a malha
+    while len(vertex_list) > 0:
+        # Verifica quais vértices estão atravessando a malha
+        intersecting_vertices = []
+        for vertex in vertex_list:
+            if is_vertex_intersecting_mesh(mesh, vertex):
+                intersecting_vertices.append(vertex)
+
+        # Modifica o valor do smooth skin para os vértices que estão atravessando a malha
+        for vertex in intersecting_vertices:
+            modify_smooth_skin(mesh, vertex)
+
+        # Atualiza a lista de vértices
+        vertex_list = intersecting_vertices
+
+    # Informa ao usuário que o script foi concluído
+    cmds.confirmDialog(title="Script Concluído", message="O script foi concluído com sucesso!", button=["OK"])
+
+# Executa a função principal
+main()

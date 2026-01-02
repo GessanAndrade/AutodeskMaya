@@ -1,0 +1,52 @@
+import maya.cmds as cmds
+import os
+
+# Define o diretório de exportação
+export_dir = 'C:/saida'
+
+# Seleciona todas as meshes e joints da cena
+meshes = cmds.ls(type='mesh', long=True)
+joints = cmds.ls(type='joint', long=True)
+
+# Define o nome do arquivo de exportação para incluir todas as meshes e joints
+export_file = os.path.join(export_dir, 'cena_completa.fbx')
+
+# Verifica se há meshes na cena
+if not meshes:
+    cmds.confirmDialog(title='Erro', message='Não há meshes na cena.')
+    raise ValueError('Não há meshes na cena.')
+
+# Verifica se há joints na cena
+if not joints:
+    cmds.confirmDialog(title='Erro', message='Não há joints na cena.')
+    raise ValueError('Não há joints na cena.')
+
+# Seleciona todas as meshes e exporta em um único arquivo FBX
+cmds.select(meshes)
+cmds.file(export_file, force=True, options='v=0', typ='FBX export', pr=True, es=True)
+
+# Exporta cada textura usada pelas meshes
+for mesh in meshes:
+    # Verifica se a mesh tem um material
+    if not cmds.listConnections(mesh + '.instObjGroups[0].surfaceShader'):
+        cmds.confirmDialog(title='Aviso', message='A mesh "{}" não tem um material associado.'.format(mesh))
+        continue
+    
+    # Obtém o caminho completo do arquivo de textura
+    texture_path = cmds.getAttr(mesh + '.aiSurfaceShader') + '.fileTextureName'
+    texture_path = cmds.getAttr(texture_path)
+    
+    # Verifica se o arquivo de textura existe
+    if not os.path.exists(texture_path):
+        cmds.confirmDialog(title='Aviso', message='O arquivo de textura "{}" não existe.'.format(texture_path))
+        continue
+    
+    # Exporta a textura
+    cmds.file(texture_path, exportSelected=True, type='mayaAscii', force=True)
+
+# Seleciona todos os joints e exporta junto com as meshes
+cmds.select(joints)
+cmds.file(export_file, force=True, options='v=0', typ='FBX export', pr=True, es=True, con=True, s=True)
+
+# Exibe uma mensagem de conclusão
+cmds.confirmDialog(title='Concluído', message='A exportação foi concluída com sucesso.')

@@ -1,0 +1,62 @@
+import maya.cmds as cmds
+
+def create_easy_in(joint):
+    # Seleciona o último keyframe
+    keyframes = cmds.keyframe(joint, query=True)
+    if not keyframes:
+        cmds.warning("Não há keyframes nesta junta.")
+        return
+    last_keyframe = keyframes[-1]
+    
+    # Cria keyframes anteriores com easy in
+    for i in range(1, last_keyframe):
+        cmds.setKeyframe(joint, time=i, inTangentType="easeIn")
+    cmds.warning("Curvas de Easy In criadas com sucesso para a junta selecionada.")
+
+def create_easy_out(joint):
+    # Seleciona o último keyframe
+    keyframes = cmds.keyframe(joint, query=True)
+    if not keyframes:
+        cmds.warning("Não há keyframes nesta junta.")
+        return
+    last_keyframe = keyframes[-1]
+    
+    # Cria easy out para o último keyframe
+    cmds.setKeyframe(joint, time=last_keyframe, outTangentType="easeOut")
+    cmds.warning("Curvas de Easy Out criadas com sucesso para a junta selecionada.")
+    
+def apply_easy_in_out(joint):
+    # Cria easy in e easy out para o joint
+    create_easy_in(joint)
+    create_easy_out(joint)
+    
+    # Aplica easy in e easy out para cada joint filho
+    children = cmds.listRelatives(joint, children=True, type="joint") or []
+    for child in children:
+        apply_easy_in_out(child)
+
+def apply_easy_in_out_hierarchy():
+    # Seleciona a raiz da hierarquia
+    selection = cmds.ls(selection=True)
+    if not selection:
+        cmds.error("Nenhuma junta selecionada. Selecione a raiz da hierarquia e tente novamente.")
+        return
+    root_joint = selection[0]
+    
+    # Aplica easy in e easy out para a raiz e seus filhos
+    apply_easy_in_out(root_joint)
+    cmds.warning("Curvas de Easy In e Easy Out criadas com sucesso para a hierarquia selecionada.")
+
+# Cria a janela com os botões
+window_name = "Easy In/Out Creator"
+if cmds.window(window_name, exists=True):
+    cmds.deleteUI(window_name)
+cmds.window(window_name)
+
+cmds.columnLayout(adjustableColumn=True)
+
+cmds.button(label="Criar Easy In", command=lambda x: create_easy_in(cmds.ls(selection=True)[0]))
+cmds.button(label="Criar Easy Out", command=lambda x: create_easy_out(cmds.ls(selection=True)[0]))
+cmds.button(label="Aplicar Easy In/Out à Hierarquia", command=apply_easy_in_out_hierarchy)
+
+cmds.showWindow()
